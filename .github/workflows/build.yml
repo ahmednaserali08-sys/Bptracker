@@ -24,7 +24,30 @@ jobs:
 
       - name: Extract project
         run: unzip -o BPTrackerAndroid_Project.zip -d .
-
+      - name: Fix JVM target
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          files = list(Path(".").glob("**/app/build.gradle.kts"))
+          if not files:
+              raise SystemExit("App Gradle file not found")
+          p = files[0]
+          s = p.read_text()
+          s = s.replace(
+              "android {",
+              """android {
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+              kotlinOptions {
+                  jvmTarget = "17"
+              }""",
+              1
+          )
+          p.write_text(s)
+          print("JVM targets fixed")
+          PY
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
@@ -38,4 +61,3 @@ jobs:
         with:
           name: BPTracker-APK
           path: app/build/outputs/apk/debug/app-debug.apk
-          
